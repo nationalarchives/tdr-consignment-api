@@ -3,7 +3,7 @@ package uk.gov.nationalarchives.tdr.api.db.repository
 import slick.jdbc.JdbcBackend
 import slick.jdbc.PostgresProfile.api._
 import slick.lifted.ColumnOrdered
-import uk.gov.nationalarchives.Tables.{Body, BodyRow, Consignment, ConsignmentRow, Consignmentstatus, ConsignmentstatusRow, File, Series, SeriesRow}
+import uk.gov.nationalarchives.Tables.{Body, BodyRow, Consignment, ConsignmentRow, Consignmentstatus, ConsignmentstatusRow, File, Filemetadata, Series, SeriesRow}
 import uk.gov.nationalarchives.tdr.api.graphql.fields.ConsignmentFields
 import uk.gov.nationalarchives.tdr.api.graphql.fields.ConsignmentFields.{
   Ascending,
@@ -16,6 +16,8 @@ import uk.gov.nationalarchives.tdr.api.graphql.fields.ConsignmentFields.{
   UpdateClientSideDraftMetadataFileNameInput,
   UpdateMetadataSchemaLibraryVersionInput
 }
+import uk.gov.nationalarchives.tdr.api.model.file.NodeType
+import uk.gov.nationalarchives.tdr.api.service.FileMetadataPropertyName.fileSize
 import uk.gov.nationalarchives.tdr.api.service.{TimeSource, UpdateConsignmentBodyInput, UpdateConsignmentSeriesInput}
 import uk.gov.nationalarchives.tdr.api.utils.TimeUtils.ZonedDateTimeUtils
 import uk.gov.nationalarchives.tdr.api.model.consignment.ConsignmentType.standard
@@ -44,18 +46,37 @@ class ConsignmentRepository(db: JdbcBackend#Database, timeSource: TimeSource) {
     db.run(insertQuery += consignmentRow)
   }
 
-  def updateExportData(exportDataInput: ConsignmentFields.UpdateExportDataInput): Future[Int] = {
+  def updateExportData(exportDataInput: ConsignmentFields.UpdateExportDataInput)(implicit executionContext: ExecutionContext): Future[Int] = {
     // Temporarily generate timestamp until value passed in by clients
     val exportDatetime = exportDataInput.exportDatetime match {
       case Some(zdt) => zdt.toTimestamp
       case None      => Timestamp.from(timeSource.now)
     }
+    val consignmentId = exportDataInput.consignmentId
 
-    val update = Consignment
-      .filter(_.consignmentid === exportDataInput.consignmentId)
-      .map(c => (c.exportlocation, c.exportdatetime, c.exportversion))
-      .update((Option(exportDataInput.exportLocation), Some(exportDatetime), Option(exportDataInput.exportVersion)))
-    db.run(update)
+    val totalFiles = File
+      .filter(f => f.consignmentid === consignmentId && f.filetype === NodeType.fileTypeIdentifier)
+      .length
+      .result
+    val totalFileSize = Filemetadata
+      .join(File)
+      .on(_.fileid === _.fileid)
+      .filter { case (fm, f) => f.consignmentid === consignmentId && fm.propertyname === fileSize }
+      .map { case (fm, _) => fm.value.asColumnOf[Long] }
+      .sum
+      .result
+
+    val update = for {
+      fileCount <- totalFiles
+      fileSizeSum <- totalFileSize
+      updated <- Consignment
+        .filter(_.consignmentid === consignmentId)
+        .map(c => (c.exportlocation, c.exportdatetime, c.exportversion, c.totalfiles, c.totalfilesize))
+        .update(
+          (Option(exportDataInput.exportLocation), Some(exportDatetime), Option(exportDataInput.exportVersion), Some(fileCount), Some(fileSizeSum.getOrElse(0L)))
+        )
+    } yield updated
+    db.run(update.transactionally)
   }
 
   def updateTransferInitiated(consignmentId: UUID, userId: UUID, timestamp: Timestamp): Future[Int] = {

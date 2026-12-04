@@ -254,7 +254,9 @@ class ConsignmentService(
       row.transferringbodyname,
       row.transferringbodytdrcode,
       row.metadataschemalibraryversion,
-      row.clientsidedraftmetadatafilename
+      row.clientsidedraftmetadatafilename,
+      row.totalfiles,
+      row.totalfilesize
     )
   }
 

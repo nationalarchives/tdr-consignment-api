@@ -116,6 +116,7 @@ class ConsignmentRouteSpec extends TestContainerUtils with Matchers with TestReq
       totalClosedRecords: Option[Int],
       totalRetainedRecords: Option[Int],
       totalFiles: Option[Int],
+      totalFileSize: Option[Long] = None,
       fileChecks: Option[FileChecks],
       parentFolder: Option[String],
       files: Option[List[File]],
@@ -471,6 +472,35 @@ class ConsignmentRouteSpec extends TestContainerUtils with Matchers with TestReq
 
     val expectedResponse: GraphqlQueryData = expectedQueryResponse("data_some")
     val response: GraphqlQueryData = runTestQuery("query_somedata", validUserToken())
+    response.data should equal(expectedResponse.data)
+  }
+
+  "getConsignment" should "return the stored totals rather than calculating them when they are set" in withContainers { case container: PostgreSQLContainer =>
+    val utils = TestUtils(container.database)
+    val consignmentId = UUID.fromString("6e3b76c4-1745-4467-8ac5-b4dd736e1b3e")
+    val fileId = UUID.randomUUID()
+    utils.createConsignment(consignmentId, userId)
+    utils.createFile(fileId, consignmentId)
+    utils.addFileProperty("ClientSideFileSize")
+    utils.addFileMetadata(UUID.randomUUID().toString, fileId.toString, "ClientSideFileSize", "1")
+    utils.setConsignmentTotals(consignmentId, totalFiles = 5, totalFileSize = 1234L)
+
+    val expectedResponse: GraphqlQueryData = expectedQueryResponse("data_stored_totals")
+    val response: GraphqlQueryData = runTestQuery("query_totals", validUserToken())
+    response.data should equal(expectedResponse.data)
+  }
+
+  "getConsignment" should "calculate the totals when they are not stored" in withContainers { case container: PostgreSQLContainer =>
+    val utils = TestUtils(container.database)
+    val consignmentId = UUID.fromString("6e3b76c4-1745-4467-8ac5-b4dd736e1b3e")
+    val fileId = UUID.randomUUID()
+    utils.createConsignment(consignmentId, userId)
+    utils.createFile(fileId, consignmentId)
+    utils.addFileProperty("ClientSideFileSize")
+    utils.addFileMetadata(UUID.randomUUID().toString, fileId.toString, "ClientSideFileSize", "1")
+
+    val expectedResponse: GraphqlQueryData = expectedQueryResponse("data_calculated_totals")
+    val response: GraphqlQueryData = runTestQuery("query_totals", validUserToken())
     response.data should equal(expectedResponse.data)
   }
 

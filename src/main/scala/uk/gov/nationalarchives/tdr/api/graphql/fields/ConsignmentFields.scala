@@ -5,8 +5,12 @@ import io.circe.{Decoder, Encoder}
 import sangria.macros.derive._
 import sangria.marshalling.circe._
 import sangria.relay._
+import sangria.execution.deferred.Deferred
 import sangria.schema.{
   Argument,
+  DeferredValue,
+  LeafAction,
+  Value,
   BooleanType,
   EnumType,
   Field,
@@ -56,7 +60,9 @@ object ConsignmentFields {
       transferringBodyName: Option[String],
       transferringBodyTdrCode: Option[String],
       metadataSchemaLibraryVersion: Option[String],
-      clientSideDraftMetadataFileName: Option[String]
+      clientSideDraftMetadataFileName: Option[String],
+      totalFiles: Option[Int] = None,
+      totalFileSize: Option[Long] = None
   )
 
   case class ConsignmentEdge(node: Consignment, cursor: String) extends Edge[Consignment]
@@ -217,6 +223,10 @@ object ConsignmentFields {
       )
     )
 
+  // Totals are stored on the consignment when it is exported; calculate them for consignments that have not been exported
+  private def storedOrDeferred[T](stored: Option[T], deferred: Deferred[T]): LeafAction[ConsignmentApiContext, T] =
+    stored.fold[LeafAction[ConsignmentApiContext, T]](DeferredValue(deferred))(Value(_))
+
   implicit val ConsignmentType: ObjectType[ConsignmentApiContext, Consignment] = ObjectType(
     "Consignment",
     fields[ConsignmentApiContext, Consignment](
@@ -252,12 +262,12 @@ object ConsignmentFields {
       Field(
         "totalFiles",
         IntType,
-        resolve = context => DeferTotalFiles(context.value.consignmentid)
+        resolve = context => storedOrDeferred(context.value.totalFiles, DeferTotalFiles(context.value.consignmentid))
       ),
       Field(
         "totalFileSize",
         LongType,
-        resolve = context => DeferFileSizeSum(context.value.consignmentid)
+        resolve = context => storedOrDeferred(context.value.totalFileSize, DeferFileSizeSum(context.value.consignmentid))
       ),
       Field(
         "fileChecks",

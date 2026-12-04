@@ -188,6 +188,15 @@ class TestUtils(db: JdbcBackend#Database) {
     consignmentId
   }
 
+  def setConsignmentTotals(consignmentId: UUID, totalFiles: Int, totalFileSize: Long): Unit = {
+    val sql = s"""UPDATE "Consignment" SET "TotalFiles" = ?, "TotalFileSize" = ? WHERE "ConsignmentId" = ?"""
+    val ps: PreparedStatement = connection.prepareStatement(sql)
+    ps.setInt(1, totalFiles)
+    ps.setLong(2, totalFileSize)
+    ps.setObject(3, consignmentId, Types.OTHER)
+    ps.executeUpdate()
+  }
+
   def getConsignment(consignmentId: UUID): ResultSet = {
     val sql = s"""SELECT * FROM "Consignment" WHERE "ConsignmentId" = ?"""
     val ps: PreparedStatement = connection.prepareStatement(sql)

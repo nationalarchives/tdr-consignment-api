@@ -18,6 +18,7 @@ import uk.gov.nationalarchives.tdr.api.graphql.fields.ConsignmentFields.{
   UpdateExportDataInput,
   UpdateMetadataSchemaLibraryVersionInput
 }
+import uk.gov.nationalarchives.tdr.api.model.file.NodeType
 import uk.gov.nationalarchives.tdr.api.service.{CurrentTimeSource, UpdateConsignmentBodyInput, UpdateConsignmentSeriesInput}
 import uk.gov.nationalarchives.tdr.api.service.FileStatusService.{InProgress, Upload}
 import uk.gov.nationalarchives.tdr.api.utils.TestAuthUtils._
@@ -59,6 +60,48 @@ class ConsignmentRepositorySpec extends TestContainerUtils with ScalaFutures wit
     consignmentFromDb.getString("ExportLocation") should equal(exportLocation)
     consignmentFromDb.getTimestamp("ExportDatetime") should equal(Timestamp.valueOf(fixedZonedDatetime.toLocalDateTime))
     consignmentFromDb.getString("ExportVersion") should equal(exportVersion)
+  }
+
+  "updateExportData" should "store the total number of files and total file size for the consignment" in withContainers { case container: PostgreSQLContainer =>
+    val db = container.database
+    val consignmentRepository = new ConsignmentRepository(db, new CurrentTimeSource)
+    val consignmentId = UUID.fromString("b6da7577-3800-4ebc-821b-9d33e52def9e")
+    val otherConsignmentId = UUID.fromString("e9b1e0a4-1c8b-4a0d-9c6e-1b8f6d0f4c3a")
+    val utils = TestUtils(db)
+    utils.createConsignment(consignmentId, userId)
+    utils.createConsignment(otherConsignmentId, userId, consignmentRef = "TDR-2021-OTHER")
+    val folderId = UUID.randomUUID()
+    val fileOneId = UUID.randomUUID()
+    val fileTwoId = UUID.randomUUID()
+    val otherFileId = UUID.randomUUID()
+    utils.createFile(folderId, consignmentId, NodeType.directoryTypeIdentifier)
+    utils.createFile(fileOneId, consignmentId, parentId = Some(folderId))
+    utils.createFile(fileTwoId, consignmentId, parentId = Some(folderId))
+    utils.createFile(otherFileId, otherConsignmentId)
+    utils.addFileProperty("ClientSideFileSize")
+    utils.addFileMetadata(UUID.randomUUID().toString, fileOneId.toString, "ClientSideFileSize", "100")
+    utils.addFileMetadata(UUID.randomUUID().toString, fileTwoId.toString, "ClientSideFileSize", "5000000000")
+    utils.addFileMetadata(UUID.randomUUID().toString, otherFileId.toString, "ClientSideFileSize", "7")
+
+    consignmentRepository.updateExportData(UpdateExportDataInput(consignmentId, "exportLocation", None, "0.0.Version")).futureValue
+    val consignmentFromDb = utils.getConsignment(consignmentId)
+
+    consignmentFromDb.getInt("TotalFiles") should equal(2)
+    consignmentFromDb.getLong("TotalFileSize") should equal(5000000100L)
+  }
+
+  "updateExportData" should "store zero totals for a consignment with no files" in withContainers { case container: PostgreSQLContainer =>
+    val db = container.database
+    val consignmentRepository = new ConsignmentRepository(db, new CurrentTimeSource)
+    val consignmentId = UUID.fromString("b6da7577-3800-4ebc-821b-9d33e52def9e")
+    val utils = TestUtils(db)
+    utils.createConsignment(consignmentId, userId)
+
+    consignmentRepository.updateExportData(UpdateExportDataInput(consignmentId, "exportLocation", None, "0.0.Version")).futureValue
+    val consignmentFromDb = utils.getConsignment(consignmentId)
+
+    consignmentFromDb.getObject("TotalFiles") should equal(0)
+    consignmentFromDb.getObject("TotalFileSize") should equal(0L)
   }
 
   "getParentFolder" should "get parent folder name for a consignment" in withContainers { case container: PostgreSQLContainer =>
