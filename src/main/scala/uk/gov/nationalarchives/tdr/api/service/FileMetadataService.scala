@@ -21,7 +21,7 @@ import scala.concurrent.{ExecutionContext, Future}
 
 class FileMetadataService(fileMetadataRepository: FileMetadataRepository)(implicit val ec: ExecutionContext) {
 
-  def getSumOfFileSizes(consignmentId: UUID): Future[Long] = fileMetadataRepository.getSumOfFileSizes(consignmentId)
+  def getSumOfFileSizes(consignmentIds: Seq[UUID]): Future[Map[UUID, Long]] = fileMetadataRepository.getSumOfFileSizes(consignmentIds)
 
   def addFileMetadata(input: AddFileMetadataWithFileIdInput, userId: UUID): Future[List[FileMetadataWithFileId]] = {
     val metadataRow = input.metadataInputValues

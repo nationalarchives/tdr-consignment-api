@@ -325,24 +325,24 @@ class FileMetadataRepositorySpec extends TestContainerUtils with ScalaFutures wi
     response2.length should equal(1)
   }
 
-  "getSumOfFileSizes" should "return the sum of file sizes" in withContainers { case container: PostgreSQLContainer =>
-    val consignmentId = UUID.randomUUID()
-    val fileIdOne = UUID.randomUUID()
-    val fileIdTwo = UUID.randomUUID()
-    val fileIdThree = UUID.randomUUID()
+  "getSumOfFileSizes" should "return the sum of file sizes for each consignment" in withContainers { case container: PostgreSQLContainer =>
+    val consignmentIdOne = UUID.randomUUID()
+    val consignmentIdTwo = UUID.randomUUID()
     val utils = TestUtils(container.database)
-    utils.createConsignment(consignmentId, userId)
+    utils.createConsignment(consignmentIdOne, userId, consignmentRef = "TDR-2026-SUM1")
+    utils.createConsignment(consignmentIdTwo, userId, consignmentRef = "TDR-2026-SUM2")
     utils.addFileProperty("ClientSideFileSize")
-    List((fileIdOne, "1"), (fileIdTwo, "2"), (fileIdThree, "3")).foreach { case (id, size) =>
-      utils.createFile(id, consignmentId)
-      utils.addFileMetadata(UUID.randomUUID().toString, id.toString, "ClientSideFileSize", size)
+    List((consignmentIdOne, "1"), (consignmentIdOne, "2"), (consignmentIdOne, "3"), (consignmentIdTwo, "10")).foreach { case (consignmentId, size) =>
+      val fileId = UUID.randomUUID()
+      utils.createFile(fileId, consignmentId)
+      utils.addFileMetadata(UUID.randomUUID().toString, fileId.toString, "ClientSideFileSize", size)
     }
     val repository = new FileMetadataRepository(container.database)
-    val sum = repository.getSumOfFileSizes(consignmentId).futureValue
-    sum should equal(6)
+    val sums = repository.getSumOfFileSizes(Seq(consignmentIdOne, consignmentIdTwo)).futureValue
+    sums should equal(Map(consignmentIdOne -> 6L, consignmentIdTwo -> 10L))
   }
 
-  "getSumOfFileSizes" should "return zero if there is no metadata" in withContainers { case container: PostgreSQLContainer =>
+  "getSumOfFileSizes" should "not return a consignment if there is no file size metadata" in withContainers { case container: PostgreSQLContainer =>
     val consignmentId = UUID.randomUUID()
     val utils = TestUtils(container.database)
     utils.createConsignment(consignmentId, userId)
@@ -350,8 +350,8 @@ class FileMetadataRepositorySpec extends TestContainerUtils with ScalaFutures wi
     utils.createFile(UUID.randomUUID(), consignmentId)
     utils.createFile(UUID.randomUUID(), consignmentId)
     val repository = new FileMetadataRepository(container.database)
-    val sum = repository.getSumOfFileSizes(consignmentId).futureValue
-    sum should equal(0)
+    val sums = repository.getSumOfFileSizes(Seq(consignmentId)).futureValue
+    sums shouldBe empty
   }
 
   "totalClosedRecords" should "return total number of closed records" in withContainers { case container: PostgreSQLContainer =>

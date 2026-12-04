@@ -180,6 +180,26 @@ class FileRepositorySpec extends TestContainerUtils with ScalaFutures with Match
       consignmentFiles shouldBe 2
   }
 
+  "countFilesInConsignments" should "return the number of files, excluding folders, for each consignment" in withContainers { case container: PostgreSQLContainer =>
+    val db = container.database
+    val utils = TestUtils(db)
+    val fileRepository = new FileRepository(db)
+    val consignmentIdOne = UUID.randomUUID()
+    val consignmentIdTwo = UUID.randomUUID()
+    val emptyConsignmentId = UUID.randomUUID()
+    utils.createConsignment(consignmentIdOne, userId, consignmentRef = "TDR-2026-CF1")
+    utils.createConsignment(consignmentIdTwo, userId, consignmentRef = "TDR-2026-CF2")
+    utils.createConsignment(emptyConsignmentId, userId, consignmentRef = "TDR-2026-CF3")
+    utils.createFile(UUID.randomUUID(), consignmentIdOne)
+    utils.createFile(UUID.randomUUID(), consignmentIdOne)
+    utils.createFile(UUID.randomUUID(), consignmentIdOne, NodeType.directoryTypeIdentifier)
+    utils.createFile(UUID.randomUUID(), consignmentIdTwo)
+
+    val counts = fileRepository.countFilesInConsignments(Seq(consignmentIdOne, consignmentIdTwo, emptyConsignmentId)).futureValue
+
+    counts should equal(Map(consignmentIdOne -> 2, consignmentIdTwo -> 1))
+  }
+
   "getFilesWithPassedAntivirus" should "return only files where the antivirus has found no virus" in withContainers { case container: PostgreSQLContainer =>
     val db = container.database
     val utils = TestUtils(db)

@@ -90,6 +90,32 @@ class ConsignmentMetadataRepositorySpec extends TestContainerUtils with ScalaFut
     response.consignmentid should equal(consignmentId)
   }
 
+  "getConsignmentMetadataForConsignments" should "return the metadata for all the given consignments" in withContainers { case container: PostgreSQLContainer =>
+    val db = container.database
+    val utils = TestUtils(db)
+    utils.addConsignmentProperty(consignmentMetadataProperty1)
+    utils.addConsignmentProperty(consignmentMetadataProperty2)
+    val consignmentMetadataRepository = new ConsignmentMetadataRepository(db)
+    val consignmentIdOne = UUID.randomUUID()
+    val consignmentIdTwo = UUID.randomUUID()
+    val otherConsignmentId = UUID.randomUUID()
+    utils.createConsignment(consignmentIdOne, userId, consignmentRef = "TDR-2026-CM1")
+    utils.createConsignment(consignmentIdTwo, userId, consignmentRef = "TDR-2026-CM2")
+    utils.createConsignment(otherConsignmentId, userId, consignmentRef = "TDR-2026-CM3")
+    utils.addConsignmentMetadata(UUID.randomUUID(), consignmentIdOne, consignmentMetadataProperty1)
+    utils.addConsignmentMetadata(UUID.randomUUID(), consignmentIdOne, consignmentMetadataProperty2)
+    utils.addConsignmentMetadata(UUID.randomUUID(), consignmentIdTwo, consignmentMetadataProperty1)
+    utils.addConsignmentMetadata(UUID.randomUUID(), otherConsignmentId, consignmentMetadataProperty1)
+    val consignmentFilters = ConsignmentMetadataFilter(List(consignmentMetadataProperty1))
+
+    val response = consignmentMetadataRepository.getConsignmentMetadataForConsignments(Seq(consignmentIdOne, consignmentIdTwo), consignmentFilters.some).futureValue
+
+    response.map(row => (row.consignmentid, row.propertyname)) should contain theSameElementsAs Seq(
+      (consignmentIdOne, consignmentMetadataProperty1),
+      (consignmentIdTwo, consignmentMetadataProperty1)
+    )
+  }
+
   def checkMetadataAddedExists(consignmentId: UUID, connection: Connection, expectedResultSetSize: Int = 1): Unit = {
     val sql = """SELECT * FROM "ConsignmentMetadata" WHERE "ConsignmentId" = ?"""
     val ps: PreparedStatement = connection.prepareStatement(sql, ResultSet.TYPE_SCROLL_INSENSITIVE, ResultSet.CONCUR_READ_ONLY)

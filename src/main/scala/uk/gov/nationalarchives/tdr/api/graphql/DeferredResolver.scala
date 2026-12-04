@@ -41,9 +41,16 @@ class DeferredResolver extends sangria.execution.deferred.DeferredResolver[Consi
       Future.successful(Map.empty)
     }
 
+    val totalFilesFuture = batchByConsignmentId(deferred.collect { case DeferTotalFiles(id) => id })(context.fileService.fileCounts)
+    val fileSizeSumFuture = batchByConsignmentId(deferred.collect { case DeferFileSizeSum(id) => id })(context.fileMetadataService.getSumOfFileSizes)
+    val consignmentMetadataFutures: Map[Option[ConsignmentMetadataFilter], Future[Map[UUID, List[ConsignmentMetadata]]]] =
+      deferred.collect { case d: DeferConsignmentMetadata => d }.groupBy(_.filter).map { case (filter, defers) =>
+        filter -> context.consignmentMetadataService.getConsignmentMetadata(defers.map(_.consignmentId).distinct, filter)
+      }
+
     deferred.map {
-      case DeferTotalFiles(consignmentId)         => context.fileService.fileCount(consignmentId)
-      case DeferFileSizeSum(consignmentId)        => context.fileMetadataService.getSumOfFileSizes(consignmentId)
+      case DeferTotalFiles(consignmentId)         => totalFilesFuture.map(_.getOrElse(consignmentId, 0))
+      case DeferFileSizeSum(consignmentId)        => fileSizeSumFuture.map(_.getOrElse(consignmentId, 0L))
       case DeferFileChecksProgress(consignmentId) =>
         context.fileStatusService.getConsignmentFileProgress(consignmentId)
       case DeferParentFolder(consignmentId)                                               => context.consignmentService.getConsignmentParentFolder(consignmentId)
@@ -56,11 +63,14 @@ class DeferredResolver extends sangria.execution.deferred.DeferredResolver[Consi
       case DeferChecksSucceeded(consignmentId)             => context.fileStatusService.allChecksSucceeded(consignmentId)
       case DeferClosedRecords(consignmentId)               => context.consignmentService.totalClosedRecords(consignmentId)
       case DeferRetainedRecords(consignmentId)             => context.consignmentService.totalRetainedRecords(consignmentId)
-      case DeferConsignmentMetadata(consignmentId, filter) => context.consignmentMetadataService.getConsignmentMetadata(consignmentId, filter)
+      case DeferConsignmentMetadata(consignmentId, filter) => consignmentMetadataFutures(filter).map(_.getOrElse(consignmentId, List.empty))
       case other                                           => throw UnsupportedDeferError(other)
     }
   }
   // scalastyle:on cyclomatic.complexity
+
+  private def batchByConsignmentId[T](consignmentIds: Vector[UUID])(fetch: Seq[UUID] => Future[Map[UUID, T]]): Future[Map[UUID, T]] =
+    if (consignmentIds.isEmpty) Future.successful(Map.empty) else fetch(consignmentIds.distinct)
 }
 
 case class DeferTotalFiles(consignmentId: UUID) extends Deferred[Int]

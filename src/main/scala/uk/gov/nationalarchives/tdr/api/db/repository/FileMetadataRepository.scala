@@ -26,16 +26,15 @@ class FileMetadataRepository(db: JdbcBackend#Database)(implicit val executionCon
     FilemetadataRow(dbGeneratedValues._1, fileMetadata._1, fileMetadata._2, dbGeneratedValues._2, fileMetadata._3, fileMetadata._4)
   )
 
-  def getSumOfFileSizes(consignmentId: UUID): Future[Long] = {
+  def getSumOfFileSizes(consignmentIds: Seq[UUID]): Future[Map[UUID, Long]] = {
     val query = Filemetadata
       .join(File)
       .on(_.fileid === _.fileid)
-      .filter(_._2.consignmentid === consignmentId)
+      .filter(_._2.consignmentid inSetBind consignmentIds)
       .filter(_._1.propertyname === fileSize)
-      .map(_._1.value.asColumnOf[Long])
-      .sum
-      .getOrElse(0L)
-    db.run(query.result)
+      .groupBy(_._2.consignmentid)
+      .map { case (consignmentId, rows) => (consignmentId, rows.map(_._1.value.asColumnOf[Long]).sum.getOrElse(0L)) }
+    db.run(query.result).map(_.toMap)
   }
 
   def addFileMetadata(rows: Seq[AddFileMetadataInput]): Future[Seq[FilemetadataRow]] = {

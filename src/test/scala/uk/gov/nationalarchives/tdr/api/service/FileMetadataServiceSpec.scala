@@ -252,13 +252,13 @@ class FileMetadataServiceSpec extends AnyFlatSpec with MockitoSugar with Matcher
   "getSumOfFileSizes" should "return the sum of the file sizes" in {
     val fileMetadataRepository = mock[FileMetadataRepository]
     val consignmentId = UUID.randomUUID()
-    when(fileMetadataRepository.getSumOfFileSizes(any[UUID])).thenReturn(Future(1L))
+    when(fileMetadataRepository.getSumOfFileSizes(any[Seq[UUID]])).thenReturn(Future(Map(consignmentId -> 1L)))
 
     val service = new FileMetadataService(fileMetadataRepository)
-    val result = service.getSumOfFileSizes(consignmentId).futureValue
+    val result = service.getSumOfFileSizes(Seq(consignmentId)).futureValue
 
-    result should equal(1)
-    verify(fileMetadataRepository, times(1)).getSumOfFileSizes(consignmentId)
+    result should equal(Map(consignmentId -> 1L))
+    verify(fileMetadataRepository, times(1)).getSumOfFileSizes(Seq(consignmentId))
   }
 
   "addDefaultCitableRefPrefix" should "add the citable reference prefix metadata with the series name for each file" in {

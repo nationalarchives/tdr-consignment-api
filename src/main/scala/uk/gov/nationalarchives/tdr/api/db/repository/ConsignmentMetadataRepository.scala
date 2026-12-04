@@ -49,4 +49,11 @@ class ConsignmentMetadataRepository(db: JdbcBackend#Database)(implicit val execu
       .filterOpt(filter.map(_.propertyNames.toSet))(_.propertyname inSet _)
     db.run(query.result)
   }
+
+  def getConsignmentMetadataForConsignments(consignmentIds: Seq[UUID], filter: Option[ConsignmentMetadataFilter]): Future[Seq[ConsignmentmetadataRow]] = {
+    val query = Consignmentmetadata
+      .filter(_.consignmentid inSetBind consignmentIds)
+      .filterOpt(filter.map(_.propertyNames.toSet))(_.propertyname inSet _)
+    db.run(query.result)
+  }
 }

@@ -125,28 +125,34 @@ class ConsignmentMetadataServiceSpec extends AnyFlatSpec with MockitoSugar with 
     bulkFileMetadataInput.getValue.fileMetadata should have size 0
   }
 
-  "getConsignmentMetadata" should "return metadata for a consignment with filter" in {
-    val consignmentId = UUID.randomUUID()
+  "getConsignmentMetadata" should "return metadata grouped by consignment with filter" in {
+    val consignmentIdOne = UUID.randomUUID()
+    val consignmentIdTwo = UUID.randomUUID()
     val filter = Some(ConsignmentMetadataFilter(List("Property1")))
+    val createdAt = Timestamp.valueOf("2024-06-01 12:00:00")
     val rows = Seq(
-      ConsignmentmetadataRow(UUID.randomUUID(), consignmentId, "Property1", "Value1", Timestamp.valueOf("2024-06-01 12:00:00"), UUID.randomUUID())
+      ConsignmentmetadataRow(UUID.randomUUID(), consignmentIdOne, "Property1", "Value1", createdAt, UUID.randomUUID()),
+      ConsignmentmetadataRow(UUID.randomUUID(), consignmentIdTwo, "Property1", "Value2", createdAt, UUID.randomUUID())
     )
-    when(consignmentMetadataRepositoryMock.getConsignmentMetadata(consignmentId, filter)).thenReturn(Future.successful(rows))
+    when(consignmentMetadataRepositoryMock.getConsignmentMetadataForConsignments(Seq(consignmentIdOne, consignmentIdTwo), filter)).thenReturn(Future.successful(rows))
 
     val service = new ConsignmentMetadataService(consignmentMetadataRepositoryMock, fileServiceMock, fileMetadataServiceMock, null, null)
-    val result = service.getConsignmentMetadata(consignmentId, filter).futureValue
+    val result = service.getConsignmentMetadata(Seq(consignmentIdOne, consignmentIdTwo), filter).futureValue
 
-    result should contain theSameElementsAs Seq(
-      ConsignmentMetadata("Property1", "Value1")
+    result should equal(
+      Map(
+        consignmentIdOne -> List(ConsignmentMetadata("Property1", "Value1")),
+        consignmentIdTwo -> List(ConsignmentMetadata("Property1", "Value2"))
+      )
     )
   }
 
-  "getConsignmentMetadata" should "return an empty list if no metadata exists" in {
+  "getConsignmentMetadata" should "return an empty map if no metadata exists" in {
     val consignmentId = UUID.randomUUID()
-    when(consignmentMetadataRepositoryMock.getConsignmentMetadata(consignmentId, None)).thenReturn(Future.successful(Seq.empty))
+    when(consignmentMetadataRepositoryMock.getConsignmentMetadataForConsignments(Seq(consignmentId), None)).thenReturn(Future.successful(Seq.empty))
 
     val service = new ConsignmentMetadataService(consignmentMetadataRepositoryMock, fileServiceMock, fileMetadataServiceMock, null, null)
-    val result = service.getConsignmentMetadata(consignmentId, None).futureValue
+    val result = service.getConsignmentMetadata(Seq(consignmentId), None).futureValue
 
     result shouldBe empty
   }

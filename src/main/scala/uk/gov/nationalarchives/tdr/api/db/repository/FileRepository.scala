@@ -114,6 +114,15 @@ class FileRepository(db: JdbcBackend#Database)(implicit val executionContext: Ex
     db.run(query.result)
   }
 
+  def countFilesInConsignments(consignmentIds: Seq[UUID]): Future[Map[UUID, Int]] = {
+    val query = File
+      .filter(_.consignmentid inSetBind consignmentIds)
+      .filter(_.filetype === NodeType.fileTypeIdentifier)
+      .groupBy(_.consignmentid)
+      .map { case (consignmentId, files) => (consignmentId, files.length) }
+    db.run(query.result).map(_.toMap)
+  }
+
   def getFileFields(ids: Set[UUID]): Future[Seq[FileFields]] = {
     val query = File
       .filter(_.fileid inSetBind ids)

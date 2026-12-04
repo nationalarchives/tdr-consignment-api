@@ -116,8 +116,8 @@ class FileService(
       .map(_.map { case (fileId, _, userId, _, _) => FileOwnership(fileId, userId) })
   }
 
-  def fileCount(consignmentId: UUID): Future[Int] = {
-    fileRepository.countFilesInConsignment(consignmentId)
+  def fileCounts(consignmentIds: Seq[UUID]): Future[Map[UUID, Int]] = {
+    fileRepository.countFilesInConsignments(consignmentIds)
   }
 
   def getFileCheckFailures(input: Option[GetFileCheckFailuresInput]): Future[Seq[FileFields.FileCheckFailure]] = {

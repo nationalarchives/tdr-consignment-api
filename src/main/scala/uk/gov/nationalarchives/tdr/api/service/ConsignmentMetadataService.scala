@@ -55,9 +55,11 @@ class ConsignmentMetadataService(
     input.consignmentMetadata.map(metadata => ConsignmentmetadataRow(uuidSource.uuid, consignmentId, metadata.propertyName, metadata.value, time, userId))
   }
 
-  def getConsignmentMetadata(consignmentId: UUID, filter: Option[ConsignmentMetadataFilter]): Future[List[ConsignmentMetadata]] = {
-    consignmentMetadataRepository.getConsignmentMetadata(consignmentId, filter).map { rows =>
-      rows.map(row => ConsignmentMetadata(row.propertyname, row.value)).toList
+  def getConsignmentMetadata(consignmentIds: Seq[UUID], filter: Option[ConsignmentMetadataFilter]): Future[Map[UUID, List[ConsignmentMetadata]]] = {
+    consignmentMetadataRepository.getConsignmentMetadataForConsignments(consignmentIds, filter).map { rows =>
+      rows.groupBy(_.consignmentid).map { case (consignmentId, consignmentRows) =>
+        consignmentId -> consignmentRows.map(row => ConsignmentMetadata(row.propertyname, row.value)).toList
+      }
     }
   }
 }
