@@ -21,13 +21,14 @@ import uk.gov.nationalarchives.tdr.api.utils.TimeUtils.ZonedDateTimeUtils
 import uk.gov.nationalarchives.tdr.api.model.consignment.ConsignmentType.standard
 import uk.gov.nationalarchives.tdr.common.utils.statuses.StatusTypes.{
   ClientChecksType,
+  ExportType,
   MetadataReviewType,
   ServerAntivirusType,
   ServerChecksumType,
   ServerFFIDType,
   ServerRedactionType
 }
-import uk.gov.nationalarchives.tdr.common.utils.statuses.StatusValues.{CompletedWithIssuesValue, InProgressValue}
+import uk.gov.nationalarchives.tdr.common.utils.statuses.StatusValues.{CompletedValue, CompletedWithIssuesValue, InProgressValue}
 
 import java.sql.Timestamp
 import java.util.UUID
@@ -123,7 +124,8 @@ class ConsignmentRepository(db: JdbcBackend#Database, timeSource: TimeSource) {
       .filter(_._1.consignmentid === consignmentId)
       .filter { case (_, status) =>
         (status.statustype === MetadataReviewType.id) ||
-        (status.statustype.inSet(uploadCheckTypes) && status.value === CompletedWithIssuesValue.value)
+        (status.statustype.inSet(uploadCheckTypes) && status.value === CompletedWithIssuesValue.value) ||
+        (status.statustype === ExportType.id && status.value === CompletedValue.value)
       }
       .map(_._1)
       .distinct
