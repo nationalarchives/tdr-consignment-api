@@ -23,8 +23,8 @@ import uk.gov.nationalarchives.tdr.api.service.FileStatusService.{InProgress, Up
 import uk.gov.nationalarchives.tdr.api.utils.TestAuthUtils._
 import uk.gov.nationalarchives.tdr.api.utils.TestContainerUtils._
 import uk.gov.nationalarchives.tdr.api.utils.{FixedTimeSource, TestContainerUtils, TestUtils}
-import uk.gov.nationalarchives.tdr.common.utils.statuses.StatusTypes.MetadataReviewType
-import uk.gov.nationalarchives.tdr.common.utils.statuses.StatusValues.{CompletedValue, CompletedWithIssuesValue, FailedValue, InProgressValue}
+import uk.gov.nationalarchives.tdr.common.utils.statuses.StatusTypes.{ExportType, MetadataReviewType}
+import uk.gov.nationalarchives.tdr.common.utils.statuses.StatusValues.{CompletedValue, CompletedWithIssuesValue, FailedValue, InProgressValue, SkippedValue}
 
 import java.sql.Timestamp
 import java.time.{Instant, ZoneOffset, ZonedDateTime}
@@ -473,6 +473,30 @@ class ConsignmentRepositorySpec extends TestContainerUtils with ScalaFutures wit
 
       response should have size 1
       response.headOption.get.consignmentid should equal(consignmentId)
+  }
+
+  "getConsignmentForTnaAccess" should "return consignments with completed exports but not other export statuses" in withContainers { case container: PostgreSQLContainer =>
+    val db = container.database
+    val consignmentRepository = new ConsignmentRepository(db, new CurrentTimeSource)
+    val utils = TestUtils(db)
+    val statuses = Seq(CompletedValue.value, InProgressValue.value, FailedValue.value, CompletedWithIssuesValue.value, SkippedValue.value)
+    val ids = statuses.map { status =>
+      val id = UUID.randomUUID()
+      utils.createConsignment(id, userId)
+      utils.createConsignmentStatus(id, ExportType.id, status)
+      id
+    }
+    val completedId = ids.head
+    val multipleStatusesId = UUID.randomUUID()
+    utils.createConsignment(multipleStatusesId, userId)
+    utils.createConsignmentStatus(multipleStatusesId, ExportType.id, CompletedValue.value)
+    utils.createConsignmentStatus(multipleStatusesId, MetadataReviewType.id, CompletedValue.value)
+    val noStatusId = UUID.randomUUID()
+    utils.createConsignment(noStatusId, userId)
+
+    val response = (ids ++ Seq(multipleStatusesId, noStatusId)).flatMap(consignmentRepository.getConsignmentForTnaAccess(_).futureValue.map(_.consignmentid))
+
+    response should equal(Seq(completedId, multipleStatusesId))
   }
 
   "getConsignmentForTnaAccess" should "return consignments with checks completed with issues but not failed, in-progress or completed checks" in withContainers {
