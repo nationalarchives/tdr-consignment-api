@@ -42,7 +42,7 @@ lazy val pekkoVersion = "2.0.0"
 lazy val pekkoHttpVersion = "2.0.1"
 lazy val circeVersion = "0.14.17"
 lazy val testContainersVersion = "0.44.1"
-lazy val awsSdkVersion = "2.57.11"
+lazy val awsSdkVersion = "2.57.13"
 
 libraryDependencies ++= Seq(
   "org.sangria-graphql" %% "sangria" % "4.2.20",
