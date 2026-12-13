@@ -42,7 +42,7 @@ lazy val pekkoVersion = "2.0.0"
 lazy val pekkoHttpVersion = "2.0.1"
 lazy val circeVersion = "0.14.17"
 lazy val testContainersVersion = "0.44.1"
-lazy val awsSdkVersion = "2.57.13"
+lazy val awsSdkVersion = "2.60.4"
 
 libraryDependencies ++= Seq(
   "org.sangria-graphql" %% "sangria" % "4.2.20",
@@ -84,8 +84,8 @@ libraryDependencies ++= Seq(
   "com.dimafeng" %% "testcontainers-scala-scalatest" % testContainersVersion % Test,
   "com.dimafeng" %% "testcontainers-scala-postgresql" % testContainersVersion % Test,
   "com.github.tomakehurst" % "wiremock-standalone" % "3.0.1" % Test,
-  "uk.gov.nationalarchives" % "da-metadata-schema_2.13" % "0.0.157",
-  "uk.gov.nationalarchives" %% "tdr-statuses" % "0.0.61"
+  "uk.gov.nationalarchives" % "da-metadata-schema_2.13" % "0.0.158",
+  "uk.gov.nationalarchives" %% "tdr-statuses" % "0.0.63"
 )
 
 dependencyOverrides ++= Seq(
