@@ -23,13 +23,13 @@ class FileStatusService(fileStatusRepository: FileStatusRepository)(implicit
 
   def getConsignmentFileProgress(consignmentId: UUID): Future[FileChecks] = {
     fileStatusRepository
-      .getFileStatus(consignmentId, Set(FFID, ChecksumMatch, Antivirus))
-      .map(rows => {
-        val statusMap = rows.groupBy(_.statustype)
+      .countFileStatusByType(consignmentId, Set(FFID, ChecksumMatch, Antivirus))
+      .map(counts => {
+        val countByStatusType = counts.toMap
         FileChecks(
-          AntivirusProgress(statusMap.getOrElse(Antivirus, Nil).size),
-          ChecksumProgress(statusMap.getOrElse(ChecksumMatch, Nil).size),
-          FFIDProgress(statusMap.getOrElse(FFID, Nil).size)
+          AntivirusProgress(countByStatusType.getOrElse(Antivirus, 0)),
+          ChecksumProgress(countByStatusType.getOrElse(ChecksumMatch, 0)),
+          FFIDProgress(countByStatusType.getOrElse(FFID, 0))
         )
       })
   }
@@ -42,11 +42,12 @@ class FileStatusService(fileStatusRepository: FileStatusRepository)(implicit
 
   def allChecksSucceeded(consignmentId: UUID): Future[Boolean] = {
     val statusTypes = Set(ChecksumMatch, Antivirus, FFID, Redaction)
+    val requiredStatusTypes = Set(ChecksumMatch, Antivirus, FFID)
     fileStatusRepository
-      .getFileStatus(consignmentId, statusTypes)
-      .map(fileChecks => {
-        !fileChecks.map(_.value).exists(_ != Success) &&
-        Set(ChecksumMatch, Antivirus, FFID).forall(fileChecks.map(_.statustype).toSet.contains)
+      .getDistinctFileStatusValues(consignmentId, statusTypes)
+      .map(statuses => {
+        !statuses.exists { case (_, value) => value != Success } &&
+        requiredStatusTypes.subsetOf(statuses.map { case (statusType, _) => statusType }.toSet)
       })
   }
 }
