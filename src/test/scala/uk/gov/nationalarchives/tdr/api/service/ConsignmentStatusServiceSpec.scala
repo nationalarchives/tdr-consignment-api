@@ -14,7 +14,22 @@ import uk.gov.nationalarchives.tdr.api.service.ConsignmentStatusService.{validSt
 import uk.gov.nationalarchives.tdr.api.service.FileStatusService._
 import uk.gov.nationalarchives.tdr.api.utils.{FixedTimeSource, FixedUUIDSource}
 import uk.gov.nationalarchives.tdr.common.utils.statuses.MetadataReviewLogAction.{Approval, Rejection, Submission}
-import uk.gov.nationalarchives.tdr.common.utils.statuses.StatusTypes.{AssetProcessingType, ClientChecksType, ConfirmTransferType, DraftMetadataType, DraftMetadataUploadType, ExportType, MetadataReviewType, SeriesType, ServerAntivirusType, ServerChecksumType, ServerFFIDType, ServerRedactionType, TransferAgreementType, UploadType}
+import uk.gov.nationalarchives.tdr.common.utils.statuses.StatusTypes.{
+  AssetProcessingType,
+  ClientChecksType,
+  ConfirmTransferType,
+  DraftMetadataType,
+  DraftMetadataUploadType,
+  ExportType,
+  MetadataReviewType,
+  SeriesType,
+  ServerAntivirusType,
+  ServerChecksumType,
+  ServerFFIDType,
+  ServerRedactionType,
+  TransferAgreementType,
+  UploadType
+}
 import uk.gov.nationalarchives.tdr.common.utils.statuses.StatusValues.{CompletedValue, CompletedWithIssuesValue, FailedValue, InProgressValue, SkippedValue}
 
 import java.sql.Timestamp
