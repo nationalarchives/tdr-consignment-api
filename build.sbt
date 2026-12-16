@@ -80,7 +80,7 @@ libraryDependencies ++= Seq(
   "org.mockito" %% "mockito-scala-scalatest" % "2.2.4" % Test,
   "com.tngtech.keycloakmock" % "mock" % "0.22.0" % Test,
   "uk.gov.nationalarchives" %% "tdr-auth-utils" % "0.0.311",
-  "io.github.hakky54" % "logcaptor" % "2.13.0" % Test,
+  "io.github.hakky54" % "logcaptor" % "2.13.1" % Test,
   "com.dimafeng" %% "testcontainers-scala-scalatest" % testContainersVersion % Test,
   "com.dimafeng" %% "testcontainers-scala-postgresql" % testContainersVersion % Test,
   "com.github.tomakehurst" % "wiremock-standalone" % "3.0.1" % Test,
