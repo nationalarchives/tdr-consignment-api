@@ -42,10 +42,10 @@ lazy val pekkoVersion = "2.0.0"
 lazy val pekkoHttpVersion = "2.0.1"
 lazy val circeVersion = "0.14.17"
 lazy val testContainersVersion = "0.44.1"
-lazy val awsSdkVersion = "2.60.4"
+lazy val awsSdkVersion = "2.61.1"
 
 libraryDependencies ++= Seq(
-  "org.sangria-graphql" %% "sangria" % "4.2.20",
+  "org.sangria-graphql" %% "sangria" % "4.2.22",
   "org.sangria-graphql" %% "sangria-slowlog" % "3.0.1",
   "org.sangria-graphql" %% "sangria-circe" % "1.3.2",
   "org.sangria-graphql" %% "sangria-spray-json" % "1.0.4",
@@ -79,8 +79,8 @@ libraryDependencies ++= Seq(
   "org.mockito" %% "mockito-scala" % "2.2.4" % Test,
   "org.mockito" %% "mockito-scala-scalatest" % "2.2.4" % Test,
   "com.tngtech.keycloakmock" % "mock" % "0.22.0" % Test,
-  "uk.gov.nationalarchives" %% "tdr-auth-utils" % "0.0.311",
-  "io.github.hakky54" % "logcaptor" % "2.13.0" % Test,
+  "uk.gov.nationalarchives" %% "tdr-auth-utils" % "0.0.312",
+  "io.github.hakky54" % "logcaptor" % "2.13.1" % Test,
   "com.dimafeng" %% "testcontainers-scala-scalatest" % testContainersVersion % Test,
   "com.dimafeng" %% "testcontainers-scala-postgresql" % testContainersVersion % Test,
   "com.github.tomakehurst" % "wiremock-standalone" % "3.0.1" % Test,
@@ -91,7 +91,7 @@ libraryDependencies ++= Seq(
 dependencyOverrides ++= Seq(
   "com.typesafe.slick" %% "slick" % "3.6.1",
   "com.typesafe.slick" %% "slick-hikaricp" % "3.6.1",
-  "org.sangria-graphql" %% "sangria" % "4.2.20"
+  "org.sangria-graphql" %% "sangria" % "4.2.22"
 )
 
 (Test / javaOptions) += s"-Dconfig.file=${sourceDirectory.value}/test/resources/application.conf"
