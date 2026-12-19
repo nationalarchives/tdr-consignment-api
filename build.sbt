@@ -42,7 +42,7 @@ lazy val pekkoVersion = "2.0.0"
 lazy val pekkoHttpVersion = "2.0.1"
 lazy val circeVersion = "0.14.17"
 lazy val testContainersVersion = "0.44.1"
-lazy val awsSdkVersion = "2.61.1"
+lazy val awsSdkVersion = "2.61.4"
 
 libraryDependencies ++= Seq(
   "org.sangria-graphql" %% "sangria" % "4.2.22",
@@ -69,7 +69,7 @@ libraryDependencies ++= Seq(
   "com.typesafe.slick" %% "slick" % "3.6.1",
   "com.typesafe.slick" %% "slick-hikaricp" % "3.6.1",
   "org.typelevel" %% "cats-effect" % "3.7.1",
-  "ch.qos.logback" % "logback-classic" % "1.6.8",
+  "ch.qos.logback" % "logback-classic" % "1.6.10",
   "net.logstash.logback" % "logstash-logback-encoder" % "9.0",
   "software.amazon.awssdk" % "rds" % awsSdkVersion,
   "software.amazon.awssdk" % "sts" % awsSdkVersion,
@@ -85,7 +85,7 @@ libraryDependencies ++= Seq(
   "com.dimafeng" %% "testcontainers-scala-postgresql" % testContainersVersion % Test,
   "com.github.tomakehurst" % "wiremock-standalone" % "3.0.1" % Test,
   "uk.gov.nationalarchives" % "da-metadata-schema_2.13" % "0.0.158",
-  "uk.gov.nationalarchives" %% "tdr-statuses" % "0.0.63"
+  "uk.gov.nationalarchives" %% "tdr-statuses" % "0.2.0"
 )
 
 dependencyOverrides ++= Seq(
