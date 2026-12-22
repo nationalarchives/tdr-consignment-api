@@ -63,7 +63,7 @@ libraryDependencies ++= Seq(
   "io.circe" %% "circe-optics" % "0.15.1",
   "io.circe" %% "circe-generic" % circeVersion,
   "io.circe" %% "circe-generic-extras" % "0.14.4",
-  "com.softwaremill.sttp.client3" %% "core" % "3.11.0",
+  "com.softwaremill.sttp.client3" %% "core" % "3.11.1",
   "uk.gov.nationalarchives" %% "consignment-api-db" % "0.1.59",
   "org.postgresql" % "postgresql" % "42.7.15",
   "com.typesafe.slick" %% "slick" % "3.6.1",
