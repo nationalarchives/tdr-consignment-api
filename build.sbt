@@ -42,7 +42,7 @@ lazy val pekkoVersion = "2.0.0"
 lazy val pekkoHttpVersion = "2.0.1"
 lazy val circeVersion = "0.14.17"
 lazy val testContainersVersion = "0.44.1"
-lazy val awsSdkVersion = "2.61.4"
+lazy val awsSdkVersion = "2.61.5"
 
 libraryDependencies ++= Seq(
   "org.sangria-graphql" %% "sangria" % "4.2.22",
@@ -63,7 +63,7 @@ libraryDependencies ++= Seq(
   "io.circe" %% "circe-optics" % "0.15.1",
   "io.circe" %% "circe-generic" % circeVersion,
   "io.circe" %% "circe-generic-extras" % "0.14.4",
-  "com.softwaremill.sttp.client3" %% "core" % "3.11.0",
+  "com.softwaremill.sttp.client3" %% "core" % "3.11.1",
   "uk.gov.nationalarchives" %% "consignment-api-db" % "0.1.59",
   "org.postgresql" % "postgresql" % "42.7.15",
   "com.typesafe.slick" %% "slick" % "3.6.1",
@@ -76,8 +76,8 @@ libraryDependencies ++= Seq(
   "com.github.cb372" %% "scalacache-caffeine" % "0.28.0",
   "uk.gov.nationalarchives.oci" % "oci-tools-scala_2.13" % "0.4.0",
   "org.scalatest" %% "scalatest" % "3.2.20" % Test,
-  "org.mockito" %% "mockito-scala" % "2.2.4" % Test,
-  "org.mockito" %% "mockito-scala-scalatest" % "2.2.4" % Test,
+  "org.mockito" %% "mockito-scala" % "2.2.5" % Test,
+  "org.mockito" %% "mockito-scala-scalatest" % "2.2.5" % Test,
   "com.tngtech.keycloakmock" % "mock" % "0.22.0" % Test,
   "uk.gov.nationalarchives" %% "tdr-auth-utils" % "0.0.312",
   "io.github.hakky54" % "logcaptor" % "2.13.1" % Test,
